@@ -1,0 +1,1290 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hurricane Scenario Generator</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #121829;
+            --bg-tertiary: #1a2235;
+            --accent-radar: #00ff88;
+            --accent-warning: #ff3366;
+            --accent-info: #00d4ff;
+            --text-primary: #e8f0ff;
+            --text-secondary: #8a9bb5;
+            --grid-color: rgba(0, 255, 136, 0.1);
+            --glow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(var(--grid-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-color) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        @keyframes gridMove {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .radar-sweep {
+            position: fixed;
+            top: 50%;
+            right: -200px;
+            width: 800px;
+            height: 800px;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 0deg,
+                transparent 0deg,
+                rgba(0, 255, 136, 0.1) 60deg,
+                transparent 120deg
+            );
+            animation: radarSpin 8s linear infinite;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.4;
+        }
+
+        @keyframes radarSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            margin-bottom: 60px;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--accent-radar) 0%, var(--accent-info) 100%);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            position: relative;
+        }
+
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            width: 100px;
+            height: 3px;
+            background: var(--accent-radar);
+            box-shadow: var(--glow);
+        }
+
+        .subtitle {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 20px;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 40px;
+            padding: 15px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--accent-radar);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            animation: fadeIn 0.8s ease-out 0.2s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent-radar);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            animation: fadeIn 0.8s ease-out 0.4s both;
+        }
+
+        .form-section {
+            background: var(--bg-secondary);
+            padding: 30px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .form-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-radar), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .form-section:hover {
+            border-color: var(--accent-radar);
+            box-shadow: var(--glow);
+            transform: translateY(-2px);
+        }
+
+        .form-section:hover::before {
+            opacity: 1;
+        }
+
+        .section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--accent-radar);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '>';
+            color: var(--accent-info);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        input[type="number"],
+        input[type="text"],
+        input[type="datetime-local"],
+        select {
+            width: 100%;
+            padding: 12px 15px;
+            background: var(--bg-tertiary);
+            border: 1px solid rgba(138, 155, 181, 0.3);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.95rem;
+            transition: all 0.3s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--accent-radar);
+            box-shadow: 0 0 0 3px rgba(0, 255, 136, 0.1);
+        }
+
+        input::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.5;
+        }
+
+        .category-selector {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .category-btn {
+            padding: 15px 10px;
+            background: var(--bg-tertiary);
+            border: 2px solid rgba(138, 155, 181, 0.3);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .category-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 136, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .category-btn:hover::before {
+            left: 100%;
+        }
+
+        .category-btn:hover {
+            border-color: var(--accent-radar);
+            transform: translateY(-2px);
+        }
+
+        .category-btn.active {
+            background: var(--accent-radar);
+            color: var(--bg-primary);
+            border-color: var(--accent-radar);
+            box-shadow: var(--glow);
+        }
+
+        .category-btn.cat-5.active {
+            background: var(--accent-warning);
+            border-color: var(--accent-warning);
+            box-shadow: 0 0 20px rgba(255, 51, 102, 0.4);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+            padding: 12px;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--accent-radar);
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .output-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .action-bar {
+            margin-top: 40px;
+            display: flex;
+            gap: 20px;
+            animation: fadeIn 0.8s ease-out 0.6s both;
+        }
+
+        .btn {
+            padding: 18px 40px;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary {
+            background: var(--accent-radar);
+            color: var(--bg-primary);
+            box-shadow: var(--glow);
+            flex: 1;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 30px rgba(0, 255, 136, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--text-primary);
+            border: 2px solid var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-info);
+            color: var(--accent-info);
+        }
+
+        .run-panel {
+            margin-top: 60px;
+            padding: 30px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            display: none;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .run-panel.active {
+            display: block;
+        }
+
+        .run-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .run-title {
+            font-size: 1.2rem;
+            color: var(--accent-info);
+            text-transform: uppercase;
+        }
+
+        .status-pill {
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(0, 255, 136, 0.2);
+            border: 1px solid var(--accent-radar);
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .status-pill.error {
+            background: rgba(255, 51, 102, 0.2);
+            border-color: var(--accent-warning);
+            color: var(--accent-warning);
+        }
+
+        .log-console {
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            padding: 16px;
+            font-family: 'Space Mono', monospace;
+            font-size: 0.85rem;
+            max-height: 320px;
+            overflow-y: auto;
+            border: 1px solid rgba(138, 155, 181, 0.2);
+            white-space: pre-wrap;
+        }
+
+        .progress-panel {
+            background: rgba(10, 14, 26, 0.6);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: rgba(138, 155, 181, 0.2);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-info), var(--accent-radar));
+            transition: width 0.3s ease;
+        }
+
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .stage-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 8px 12px;
+        }
+
+        .stage-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.75rem;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid rgba(138, 155, 181, 0.2);
+            background: var(--bg-tertiary);
+        }
+
+        .stage-item[data-status="active"] {
+            border-color: var(--accent-info);
+            color: var(--accent-info);
+        }
+
+        .stage-item[data-status="done"] {
+            border-color: var(--accent-radar);
+            color: var(--accent-radar);
+        }
+
+        .stage-name {
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stage-time {
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .run-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn-sm {
+            padding: 12px 18px;
+            font-size: 0.85rem;
+        }
+
+        .help-text {
+            margin-top: 5px;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .search-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--accent-radar);
+            border-radius: 4px;
+            margin-top: 5px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .search-result-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(138, 155, 181, 0.1);
+            transition: background 0.2s;
+        }
+
+        .search-result-item:hover {
+            background: rgba(0, 255, 136, 0.1);
+        }
+
+        .search-result-item strong {
+            display: block;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .search-result-item .coords {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--accent-radar);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: translateY(-50%) rotate(360deg); }
+        }
+
+        .no-results,
+        .error {
+            padding: 15px;
+            color: var(--text-secondary);
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .error {
+            color: var(--accent-warning);
+        }
+
+        .warning-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            background: rgba(255, 51, 102, 0.2);
+            color: var(--accent-warning);
+            border: 1px solid var(--accent-warning);
+            border-radius: 3px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-left: 10px;
+        }
+
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            .form-grid { grid-template-columns: 1fr; }
+            .category-selector { grid-template-columns: repeat(5, 1fr); }
+            .action-bar { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="radar-sweep"></div>
+
+    <div class="container">
+        <header>
+            <h1>Hurricane Generator</h1>
+            <p class="subtitle">Catastrophe Modeling - Scenario Generation - Exposure Management</p>
+        </header>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-dot"></div>
+                <span>IBTRACS DATA LOADED</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot"></div>
+                <span>SYSTEM READY</span>
+            </div>
+            <div class="status-item">
+                <div class="status-dot"></div>
+                <span>BASIN: NORTH ATLANTIC</span>
+            </div>
+        </div>
+
+        <form id="scenarioForm">
+            <div class="form-grid">
+                <div class="form-section">
+                    <h3 class="section-title">Landfall Target</h3>
+                    <div class="form-group">
+                        <label for="location-search">Location Search</label>
+                        <div style="position: relative;">
+                            <input type="text" id="location-search" placeholder="Search: New York, Miami, 40.7,-74.0" autocomplete="off">
+                            <div id="search-spinner" class="spinner" style="display: none;"></div>
+                            <div id="search-results" class="search-dropdown"></div>
+                        </div>
+                        <p class="help-text">Search by city name or coordinates (NA/Caribbean only)</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="landfall-lat">Latitude (deg N)</label>
+                        <input type="number" id="landfall-lat" step="0.001" value="40.7" required>
+                        <p class="help-text">Positive for North, negative for South</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="landfall-lon">Longitude (deg E)</label>
+                        <input type="number" id="landfall-lon" step="0.001" value="-74.0" required>
+                        <p class="help-text">Negative for West, positive for East</p>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title">Storm Intensity</h3>
+                    <label>Saffir-Simpson Category at Landfall</label>
+                    <div class="category-selector">
+                        <button type="button" class="category-btn" data-cat="1">1</button>
+                        <button type="button" class="category-btn" data-cat="2">2</button>
+                        <button type="button" class="category-btn active" data-cat="3">3</button>
+                        <button type="button" class="category-btn" data-cat="4">4</button>
+                        <button type="button" class="category-btn cat-5" data-cat="5">5<span class="warning-badge">Stress</span></button>
+                    </div>
+                    <input type="hidden" id="category" value="3">
+                    <p class="help-text" id="category-help">Cat 3: 96-112 kt sustained winds</p>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title">Timing</h3>
+                    <div class="form-group">
+                        <label for="landfall-datetime">Landfall Date and Time (UTC)</label>
+                        <input type="datetime-local" id="landfall-datetime" value="2025-09-15T18:00" required>
+                        <p class="help-text">All times in UTC timezone</p>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title">Generation Settings</h3>
+                    <div class="form-group">
+                        <label for="n-candidates">Number of Scenarios</label>
+                        <input type="number" id="n-candidates" min="1" max="10000" value="1" required>
+                        <p class="help-text">1-10,000 scenarios (more = longer runtime)</p>
+                    </div>
+                    <div class="form-group">
+                        <label for="seed">Random Seed</label>
+                        <input type="number" id="seed" value="42" required>
+                        <p class="help-text">Same seed = reproducible results</p>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3 class="section-title">Output Formats</h3>
+                    <div class="output-options">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="out-csv" checked>
+                            <label for="out-csv">CSV Tables</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="out-parquet" checked>
+                            <label for="out-parquet">Parquet</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="out-geojson-line" checked>
+                            <label for="out-geojson-line">LineString</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="out-geojson-points" checked>
+                            <label for="out-geojson-points">Points</label>
+                        </div>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="out-geojson-segments" checked>
+                            <label for="out-geojson-segments">Segments</label>
+                        </div>
+                    </div>
+                    <p class="help-text">CSV output includes hur_cat and hur_label per timestep</p>
+                </div>
+            </div>
+
+            <div class="action-bar">
+                <button type="submit" class="btn btn-primary">
+                    <span style="position: relative; z-index: 1;">Generate Scenarios</span>
+                </button>
+                <button type="button" class="btn btn-secondary" id="resetBtn">
+                    <span style="position: relative; z-index: 1;">Reset to Defaults</span>
+                </button>
+            </div>
+        </form>
+
+        <div class="run-panel" id="runPanel">
+            <div class="run-header">
+                <h3 class="run-title">Scenario Run</h3>
+                <span class="status-pill" id="runStatus">Initializing</span>
+            </div>
+            <div class="progress-panel" id="progressPanel">
+                <div class="progress-bar">
+                    <div class="progress-bar-fill" id="progressBarFill"></div>
+                </div>
+                <div class="progress-meta">
+                    <span id="progressPercent">0%</span>
+                    <span id="progressStage">Stage: idle</span>
+                </div>
+                <div class="stage-list" id="stageList"></div>
+            </div>
+            <div class="log-console" id="logConsole"></div>
+            <div class="run-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="openViewerBtn" disabled>
+                    <span style="position: relative; z-index: 1;">Open Track Viewer</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="exportLogBtn" disabled>
+                    <span style="position: relative; z-index: 1;">Export Run Log</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="exportErrorBtn" disabled>
+                    <span style="position: relative; z-index: 1;">Export Error Log</span>
+                </button>
+                <a class="btn btn-primary btn-sm" id="downloadBtn" style="display: none;" href="#">
+                    <span style="position: relative; z-index: 1;">Download Outputs</span>
+                </a>
+            </div>
+            <p class="help-text" id="runSummary" style="margin-top: 15px;"></p>
+        </div>
+    </div>
+
+    <script>
+        const categoryBtns = document.querySelectorAll('.category-btn');
+        const categoryInput = document.getElementById('category');
+        const categoryHelp = document.getElementById('category-help');
+
+        const categoryInfo = {
+            1: 'Cat 1: 64-82 kt sustained winds',
+            2: 'Cat 2: 83-95 kt sustained winds',
+            3: 'Cat 3: 96-112 kt sustained winds',
+            4: 'Cat 4: 113-136 kt sustained winds (STRESS TEST)',
+            5: 'Cat 5: 137+ kt sustained winds (STRESS TEST)'
+        };
+
+        categoryBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                categoryBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const cat = btn.dataset.cat;
+                categoryInput.value = cat;
+                categoryHelp.textContent = categoryInfo[cat];
+            });
+        });
+
+        const form = document.getElementById('scenarioForm');
+        const runPanel = document.getElementById('runPanel');
+        const runStatus = document.getElementById('runStatus');
+        const logConsole = document.getElementById('logConsole');
+        const runSummary = document.getElementById('runSummary');
+        const openViewerBtn = document.getElementById('openViewerBtn');
+        const exportLogBtn = document.getElementById('exportLogBtn');
+        const exportErrorBtn = document.getElementById('exportErrorBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const progressBarFill = document.getElementById('progressBarFill');
+        const progressPercent = document.getElementById('progressPercent');
+        const progressStage = document.getElementById('progressStage');
+        const stageList = document.getElementById('stageList');
+
+        let eventSource = null;
+        let statusTimer = null;
+        let scenarioId = null;
+        let scenarioIds = [];
+        let runId = null;
+        let runStartMs = null;
+        let activeJobId = null;
+
+        const stageDefinitions = [
+            { id: 'init', label: 'Initialize' },
+            { id: 'load_land', label: 'Load Land' },
+            { id: 'load_ibtracs', label: 'Load IBTrACS' },
+            { id: 'filter_analogs', label: 'Generate Candidates' },
+            { id: 'export_outputs', label: 'Export Outputs' },
+            { id: 'qa_plots', label: 'QA Plots' },
+            { id: 'complete', label: 'Complete' }
+        ];
+
+        function initStageList() {
+            stageList.innerHTML = '';
+            stageDefinitions.forEach(stage => {
+                const item = document.createElement('div');
+                item.className = 'stage-item';
+                item.dataset.stage = stage.id;
+                item.dataset.status = 'pending';
+
+                const name = document.createElement('span');
+                name.className = 'stage-name';
+                name.textContent = stage.label;
+
+                const time = document.createElement('span');
+                time.className = 'stage-time';
+                time.textContent = '--';
+
+                item.appendChild(name);
+                item.appendChild(time);
+                stageList.appendChild(item);
+            });
+        }
+
+        function setStageStatus(stageId, status, elapsed) {
+            const item = stageList.querySelector(`[data-stage="${stageId}"]`);
+            if (!item) {
+                return;
+            }
+            item.dataset.status = status;
+            const timeEl = item.querySelector('.stage-time');
+            if (timeEl && typeof elapsed === 'number') {
+                timeEl.textContent = `${elapsed.toFixed(2)}s`;
+            }
+        }
+
+        function updateProgressUI(statusData) {
+            const stageId = statusData.current_stage;
+            const timings = statusData.timings || {};
+            let percentValue = typeof statusData.percent === 'number' ? statusData.percent : null;
+
+            if (stageId) {
+                const index = stageDefinitions.findIndex(stage => stage.id === stageId);
+                if (index >= 0 && percentValue === null) {
+                    percentValue = Math.round(((index + 1) / stageDefinitions.length) * 100);
+                }
+                const stageLabel = stageDefinitions[index]?.label || stageId;
+                progressStage.textContent = `Stage: ${stageLabel}`;
+
+                stageDefinitions.forEach((stage, idx) => {
+                    if (idx < index) {
+                        setStageStatus(stage.id, 'done', timings[stage.id]);
+                    } else if (idx === index) {
+                        setStageStatus(stage.id, 'active', timings[stage.id]);
+                    } else {
+                        setStageStatus(stage.id, 'pending', timings[stage.id]);
+                    }
+                });
+            } else {
+                progressStage.textContent = 'Stage: idle';
+            }
+
+            const safePercent = percentValue !== null ? Math.max(0, Math.min(100, percentValue)) : 0;
+            progressBarFill.style.width = `${safePercent}%`;
+            progressPercent.textContent = `${safePercent}%`;
+
+            Object.keys(timings).forEach(stage => {
+                setStageStatus(stage, stage === stageId ? 'active' : 'done', timings[stage]);
+            });
+        }
+
+        const locationSearchInput = document.getElementById('location-search');
+        const searchResults = document.getElementById('search-results');
+        const searchSpinner = document.getElementById('search-spinner');
+        const latInput = document.getElementById('landfall-lat');
+        const lonInput = document.getElementById('landfall-lon');
+        let searchTimeout;
+
+        const NOMINATIM_COUNTRY_CODES = [
+            'us', 'ca', 'mx', 'bm', 'bs', 'bb', 'cu', 'do', 'ht', 'jm', 'pr', 'tt',
+            'ag', 'ai', 'aw', 'bq', 'vg', 'ky', 'cw', 'dm', 'gd', 'gp', 'mq', 'ms',
+            'kn', 'lc', 'mf', 'vc', 'sx', 'tc', 'vi', 'bl'
+        ].join(',');
+        const NOMINATIM_VIEWBOX = '-170,75,-50,5';
+
+        function setStatus(text, isError = false) {
+            runStatus.textContent = text;
+            runStatus.classList.toggle('error', isError);
+        }
+
+        function formatElapsed(ms) {
+            const totalSeconds = Math.floor(ms / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            const millis = Math.floor(ms % 1000 / 10);
+            return `${minutes}:${String(seconds).padStart(2, '0')}.${String(millis).padStart(2, '0')}`;
+        }
+
+        const LOG_MAX_LINES = 400;
+        const LOG_FLUSH_INTERVAL_MS = 250;
+        let logBuffer = [];
+        let logFlushTimer = null;
+
+        function flushLogBuffer() {
+            if (logBuffer.length === 0) {
+                return;
+            }
+
+            const appended = logBuffer.join('');
+            logBuffer = [];
+            logConsole.textContent += appended;
+
+            const lines = logConsole.textContent.split('\n');
+            if (lines.length > LOG_MAX_LINES) {
+                logConsole.textContent = lines.slice(lines.length - LOG_MAX_LINES).join('\n');
+            }
+
+            logConsole.scrollTop = logConsole.scrollHeight;
+        }
+
+        function scheduleLogFlush() {
+            if (logFlushTimer) {
+                return;
+            }
+            logFlushTimer = setTimeout(() => {
+                logFlushTimer = null;
+                flushLogBuffer();
+            }, LOG_FLUSH_INTERVAL_MS);
+        }
+
+        function appendLog(line) {
+            const now = performance.now();
+            const elapsed = runStartMs === null ? '0:00.00' : formatElapsed(now - runStartMs);
+            logBuffer.push(`[+${elapsed}] ${line}\n`);
+            scheduleLogFlush();
+        }
+
+        function resetRunPanel() {
+            if (eventSource) {
+                eventSource.close();
+                eventSource = null;
+            }
+            if (statusTimer) {
+                clearInterval(statusTimer);
+                statusTimer = null;
+            }
+            scenarioId = null;
+            scenarioIds = [];
+            runId = null;
+            activeJobId = null;
+            runStartMs = null;
+            logConsole.textContent = '';
+            logBuffer = [];
+            if (logFlushTimer) {
+                clearTimeout(logFlushTimer);
+                logFlushTimer = null;
+            }
+            runSummary.textContent = '';
+            openViewerBtn.disabled = true;
+            exportLogBtn.disabled = true;
+            exportErrorBtn.disabled = true;
+            downloadBtn.style.display = 'none';
+            progressBarFill.style.width = '0%';
+            progressPercent.textContent = '0%';
+            progressStage.textContent = 'Stage: idle';
+            initStageList();
+        }
+
+        locationSearchInput.addEventListener('input', (e) => {
+            clearTimeout(searchTimeout);
+            const query = e.target.value.trim();
+
+            if (query.length < 3) {
+                searchResults.innerHTML = '';
+                searchResults.style.display = 'none';
+                return;
+            }
+
+            searchSpinner.style.display = 'block';
+            searchTimeout = setTimeout(async () => {
+                try {
+                    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&countrycodes=${NOMINATIM_COUNTRY_CODES}&viewbox=${NOMINATIM_VIEWBOX}&bounded=1`;
+                    const response = await fetch(url);
+                    const results = await response.json();
+
+                    searchSpinner.style.display = 'none';
+                    if (results.length === 0) {
+                        searchResults.innerHTML = '<div class="no-results">No locations found</div>';
+                        searchResults.style.display = 'block';
+                        return;
+                    }
+
+                    searchResults.innerHTML = results.map(result => `
+                        <div class="search-result-item" data-lat="${result.lat}" data-lon="${result.lon}">
+                            <strong>${result.display_name}</strong>
+                            <span class="coords">${parseFloat(result.lat).toFixed(3)}, ${parseFloat(result.lon).toFixed(3)}</span>
+                        </div>
+                    `).join('');
+
+                    searchResults.style.display = 'block';
+                    document.querySelectorAll('.search-result-item').forEach(item => {
+                        item.addEventListener('click', () => {
+                            const lat = parseFloat(item.dataset.lat);
+                            const lon = parseFloat(item.dataset.lon);
+                            latInput.value = lat.toFixed(3);
+                            lonInput.value = lon.toFixed(3);
+                            locationSearchInput.value = item.querySelector('strong').textContent;
+                            searchResults.style.display = 'none';
+                        });
+                    });
+                } catch (error) {
+                    searchSpinner.style.display = 'none';
+                    searchResults.innerHTML = '<div class="error">Search failed. Try again.</div>';
+                    searchResults.style.display = 'block';
+                }
+            }, 500);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!locationSearchInput.contains(e.target) && !searchResults.contains(e.target)) {
+                searchResults.style.display = 'none';
+            }
+        });
+
+        async function startRun(payload) {
+            resetRunPanel();
+            runStartMs = performance.now();
+            setStatus('Running');
+            runPanel.classList.add('active');
+            runSummary.textContent = 'Scenario generation started. Streaming logs...';
+
+            const response = await fetch('/api/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error('Failed to start generation');
+            }
+
+            const data = await response.json();
+            const jobId = data.job_id;
+            activeJobId = jobId;
+
+            eventSource = new EventSource(`/api/jobs/${jobId}/events`);
+            eventSource.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                appendLog(message.line);
+            };
+
+            statusTimer = setInterval(async () => {
+                const statusResponse = await fetch(`/api/jobs/${jobId}`);
+                if (!statusResponse.ok) {
+                    return;
+                }
+                const statusData = await statusResponse.json();
+                updateProgressUI(statusData);
+                if (statusData.status === 'finished') {
+                    setStatus('Complete');
+                    scenarioIds = Array.isArray(statusData.scenario_ids) ? statusData.scenario_ids : [];
+                    runId = statusData.run_id || null;
+                    scenarioId = scenarioIds[0] || null;
+                    exportLogBtn.disabled = false;
+                    exportErrorBtn.disabled = false;
+                    if (scenarioId) {
+                        const total = formatElapsed(performance.now() - runStartMs);
+                        if (scenarioIds.length > 1) {
+                            runSummary.textContent = `Scenarios complete: ${scenarioIds.length} (total ${total})`;
+                        } else {
+                            runSummary.textContent = `Scenario complete: ${scenarioId} (total ${total})`;
+                        }
+                        openViewerBtn.disabled = false;
+                        if (runId) {
+                            downloadBtn.href = `/api/runs/${runId}/download`;
+                        } else {
+                            downloadBtn.href = `/api/scenarios/${scenarioId}/download`;
+                        }
+                        downloadBtn.style.display = 'inline-flex';
+                    } else {
+                        const total = formatElapsed(performance.now() - runStartMs);
+                        runSummary.textContent = `Scenario complete in ${total}. No scenario ID detected.`;
+                    }
+                    clearInterval(statusTimer);
+                }
+                if (statusData.status === 'error') {
+                    setStatus('Error', true);
+                    runSummary.textContent = statusData.error || 'Scenario failed.';
+                    exportLogBtn.disabled = false;
+                    exportErrorBtn.disabled = false;
+                    clearInterval(statusTimer);
+                }
+            }, 1500);
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const payload = {
+                landfall_lat: parseFloat(document.getElementById('landfall-lat').value),
+                landfall_lon: parseFloat(document.getElementById('landfall-lon').value),
+                category: parseInt(document.getElementById('category').value, 10),
+                landfall_datetime: `${document.getElementById('landfall-datetime').value}:00`,
+                n_candidates: parseInt(document.getElementById('n-candidates').value, 10),
+                seed: parseInt(document.getElementById('seed').value, 10),
+                outputs: {
+                    csv: document.getElementById('out-csv').checked,
+                    parquet: document.getElementById('out-parquet').checked,
+                    geojson_line: document.getElementById('out-geojson-line').checked,
+                    geojson_points: document.getElementById('out-geojson-points').checked,
+                    geojson_segments: document.getElementById('out-geojson-segments').checked
+                }
+            };
+
+            try {
+                await startRun(payload);
+                runPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } catch (error) {
+                setStatus('Error', true);
+                runPanel.classList.add('active');
+                runSummary.textContent = 'Unable to start generation. Check the API server.';
+            }
+        });
+
+        openViewerBtn.addEventListener('click', () => {
+            if (!scenarioId && scenarioIds.length === 0 && !runId) {
+                return;
+            }
+            if (runId) {
+                window.location.href = `/viewer?run_id=${encodeURIComponent(runId)}`;
+            } else if (scenarioIds.length > 1) {
+                const encoded = encodeURIComponent(scenarioIds.join(','));
+                window.location.href = `/viewer?scenario_ids=${encoded}`;
+            } else {
+                window.location.href = `/viewer?scenario_id=${encodeURIComponent(scenarioId)}`;
+            }
+        });
+
+        function buildErrorLog() {
+            const allLines = logConsole.textContent.split('\n').filter(Boolean);
+            const errorLines = allLines.filter(line => {
+                const upper = line.toUpperCase();
+                return upper.includes('ERROR') || upper.includes('TRACEBACK');
+            });
+
+            const header = [
+                'Hurricane Scenario Generator - Error Log',
+                `Timestamp: ${new Date().toISOString()}`,
+                `Job ID: ${activeJobId || 'unknown'}`,
+                `Scenario ID(s): ${scenarioIds.length ? scenarioIds.join(', ') : (scenarioId || 'unknown')}`,
+                `Run ID: ${runId || 'unknown'}`,
+                `Status: ${runStatus.textContent}`,
+                ''
+            ].join('\n');
+
+            if (errorLines.length === 0) {
+                return `${header}No explicit error lines found. Full log included below.\n\n${allLines.join('\n')}`;
+            }
+            return `${header}${errorLines.join('\n')}`;
+        }
+
+        function buildRunLog() {
+            const allLines = logConsole.textContent.split('\n').filter(Boolean);
+            const header = [
+                'Hurricane Scenario Generator - Run Log',
+                `Timestamp: ${new Date().toISOString()}`,
+                `Job ID: ${activeJobId || 'unknown'}`,
+                `Scenario ID(s): ${scenarioIds.length ? scenarioIds.join(', ') : (scenarioId || 'unknown')}`,
+                `Run ID: ${runId || 'unknown'}`,
+                `Status: ${runStatus.textContent}`,
+                ''
+            ].join('\n');
+            return `${header}${allLines.join('\n')}`;
+        }
+
+        exportLogBtn.addEventListener('click', () => {
+            const content = buildRunLog();
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const idPart = scenarioId || activeJobId || 'run';
+            link.href = url;
+            link.download = `run_log_${idPart}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        });
+
+        exportErrorBtn.addEventListener('click', () => {
+            const content = buildErrorLog();
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const idPart = scenarioId || activeJobId || 'run';
+            link.href = url;
+            link.download = `error_log_${idPart}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            form.reset();
+            categoryBtns.forEach(b => b.classList.remove('active'));
+            categoryBtns[2].classList.add('active');
+            categoryInput.value = '3';
+            categoryHelp.textContent = categoryInfo[3];
+            resetRunPanel();
+            runPanel.classList.remove('active');
+            setStatus('Idle');
+        });
+
+        initStageList();
+    </script>
+</body>
+</html>

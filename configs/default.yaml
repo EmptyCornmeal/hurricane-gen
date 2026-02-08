@@ -1,0 +1,78 @@
+project:
+  model_version: "0.1.0"
+  seed: 42
+
+paths:
+  data_raw: "data/raw"
+  data_processed: "data/processed"
+  outputs: "outputs"
+
+ibtracs:
+  url: "https://services2.arcgis.com/FiaPA4ga0iQKduv3/arcgis/rest/services/IBTrACS_ALL_list_v04r00_lines_1/FeatureServer/0"
+  basin_filter: "NA"
+  near_radius_km: 500
+  cache_geojson: "ibtracs_all_lines.geojson"
+  cache_parquet: "ibtracs_tracks_points.parquet"
+  use_points: true
+  points_dir: "ibtracs_points"
+  points_shp: "IBTrACS.ALL.list.v04r01.points.shp"
+
+boundaries:
+  url: "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/World_Countries/FeatureServer/0"
+  cache_geojson: "world_countries.geojson"
+
+coastline:
+  cache_geojson: "coastline.geojson"
+
+track:
+  timestep_hours: 3
+  rotation_max_deg: 8
+  max_heading_change_deg: 60
+  min_track_points: 12
+  min_pre_landfall_points: 6
+  min_post_landfall_points: 6
+  allow_land_target: true
+  genesis_min_offshore_km: 150
+  genesis_month_window: 1
+  use_genesis_kde_weight: true
+  genesis_kde_sigma_km: 300
+  require_ocean_approach: true
+  min_ocean_approach_km: 200
+  approach_window_points: 5
+  approach_bearing_min_deg: 45
+  approach_bearing_max_deg: 180
+  approach_region_box:
+    lat_min: 25
+    lat_max: 45
+    lon_min: -85
+    lon_max: -60
+
+intensity:
+  max_ri_kt_per_6h: 30
+  decay_rate_per_hour: 0.04
+  wind_10min_to_1min_factor: 1.14
+  cat_midpoints_kt:
+    "1": 85
+    "2": 103
+    "3": 120
+    "4": 143
+    "5": 165
+
+qa:
+  max_forward_speed_kt: 60
+  min_forward_speed_kt: 1
+  max_curvature_change_deg: 90
+  max_ri_kt_per_6h: 35
+
+outputs:
+  write_parquet: true
+  write_csv: true
+  write_geojson: true
+  geojson_line: true
+  geojson_points: true
+  geojson_segments: true
+  max_returned: 1
+
+swath:
+  geometric_buffer_km: 75
+  export_swath: true

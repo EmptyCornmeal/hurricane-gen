@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hurricane-model"
+version = "0.1.0"
+description = "Hurricane scenario generator for underwriting stress testing"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary" }
+authors = [
+  { name = "HurricaneModel Team" }
+]
+dependencies = [
+  "numpy>=1.24",
+  "pandas>=2.0",
+  "requests>=2.31",
+  "shapely>=2.0",
+  "pyyaml>=6.0",
+  "pyarrow>=12.0",
+  "matplotlib>=3.7",
+  "fastapi>=0.110",
+  "uvicorn>=0.27"
+]
+
+[project.scripts]
+hurricane-model = "hurricane_model.cli:main"
+
+[tool.setuptools]
+packages = { find = {} }

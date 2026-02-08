@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hurricane Track Viewer</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #121829;
+            --bg-tertiary: #1a2235;
+            --accent-radar: #00ff88;
+            --accent-info: #00d4ff;
+            --text-primary: #e8f0ff;
+            --text-secondary: #8a9bb5;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            padding: 20px 30px;
+            background: var(--bg-secondary);
+            border-bottom: 2px solid var(--accent-radar);
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--accent-radar);
+            text-transform: uppercase;
+        }
+
+        .controls {
+            padding: 15px 30px;
+            background: var(--bg-secondary);
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 255, 136, 0.2);
+        }
+
+        .file-input-wrapper {
+            position: relative;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            display: none;
+        }
+
+        .file-input-label {
+            padding: 10px 20px;
+            background: var(--accent-radar);
+            color: var(--bg-primary);
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+
+        .file-input-label:hover {
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+        }
+
+        .scenario-input {
+            padding: 10px 14px;
+            border-radius: 4px;
+            border: 1px solid rgba(138, 155, 181, 0.4);
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            min-width: 220px;
+        }
+
+        .load-btn {
+            padding: 10px 16px;
+            background: var(--accent-info);
+            color: var(--bg-primary);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .load-btn:hover {
+            box-shadow: 0 0 18px rgba(0, 212, 255, 0.4);
+        }
+
+        #map {
+            flex: 1;
+            width: 100%;
+        }
+
+        .layer-panel {
+            position: absolute;
+            top: 140px;
+            right: 30px;
+            background: rgba(10, 14, 26, 0.95);
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid var(--accent-info);
+            z-index: 1000;
+            min-width: 220px;
+            max-width: 280px;
+        }
+
+        .layer-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--accent-info);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+
+        .layer-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-primary);
+        }
+
+        .layer-item input[type="checkbox"] {
+            accent-color: var(--accent-radar);
+            width: 14px;
+            height: 14px;
+        }
+
+        .layer-empty {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(10, 14, 26, 0.95);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--accent-radar);
+            z-index: 1000;
+        }
+
+        .legend-title {
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: var(--accent-radar);
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+            font-size: 0.75rem;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 4px;
+            border-radius: 2px;
+        }
+
+        .leaflet-popup-content-wrapper {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--accent-radar);
+        }
+
+        .leaflet-popup-tip {
+            background: var(--bg-secondary);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Track Viewer</h1>
+    </header>
+
+    <div class="controls">
+        <div class="file-input-wrapper">
+            <input type="file" id="fileInput" accept=".geojson,.json" multiple>
+            <label for="fileInput" class="file-input-label">Load GeoJSON Files</label>
+        </div>
+        <input type="text" id="scenarioInput" class="scenario-input" placeholder="Scenario ID (e.g. scn_123...)" />
+        <button class="load-btn" id="loadScenarioBtn">Load Scenario</button>
+        <span id="fileStatus" style="font-size: 0.85rem; color: var(--text-secondary);"></span>
+    </div>
+
+    <div id="map"></div>
+
+    <div class="legend">
+        <div class="legend-title">Hurricane Category</div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #00d4ff;"></div>
+            <span>TD/TS (< 64 kt)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ffeb3b;"></div>
+            <span>Cat 1 (64-82 kt)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ff9800;"></div>
+            <span>Cat 2 (83-95 kt)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ff5722;"></div>
+            <span>Cat 3 (96-112 kt)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #f44336;"></div>
+            <span>Cat 4 (113-136 kt)</span>
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #9c27b0;"></div>
+            <span>Cat 5 (137+ kt)</span>
+        </div>
+    </div>
+
+    <div class="layer-panel">
+        <div class="layer-title">Layers</div>
+        <div class="layer-list" id="layerList">
+            <div class="layer-empty">No layers loaded</div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        const map = L.map('map').setView([25, -80], 5);
+
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+            maxZoom: 19
+        }).addTo(map);
+
+        function getCategoryColor(hurCat) {
+            const colors = {
+                0: '#00d4ff',
+                1: '#ffeb3b',
+                2: '#ff9800',
+                3: '#ff5722',
+                4: '#f44336',
+                5: '#9c27b0'
+            };
+            return colors[hurCat] || '#00d4ff';
+        }
+
+        function formatNumber(value, decimals = 1) {
+            if (value === null || value === undefined || value === '') {
+                return 'N/A';
+            }
+            const num = Number(value);
+            return Number.isFinite(num) ? num.toFixed(decimals) : 'N/A';
+        }
+
+        const fileInput = document.getElementById('fileInput');
+        const fileStatus = document.getElementById('fileStatus');
+        const scenarioInput = document.getElementById('scenarioInput');
+        const loadScenarioBtn = document.getElementById('loadScenarioBtn');
+        const activeLayers = [];
+        const layerList = document.getElementById('layerList');
+
+        fileInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            fileStatus.textContent = `Loading ${files.length} file(s)...`;
+
+            files.forEach(file => {
+                const reader = new FileReader();
+
+                reader.onload = (event) => {
+                    try {
+                        const geojson = JSON.parse(event.target.result);
+                        displayTrack(geojson, file.name);
+                        fileStatus.textContent = `Loaded ${files.length} track(s)`;
+                    } catch (error) {
+                        console.error('Error parsing GeoJSON:', error);
+                        fileStatus.textContent = `Error loading ${file.name}`;
+                    }
+                };
+
+                reader.readAsText(file);
+            });
+        });
+
+        function displayTrack(geojson, label) {
+            const group = L.layerGroup();
+            if (geojson.type === 'FeatureCollection') {
+                const firstFeature = geojson.features[0];
+                if (!firstFeature) {
+                    console.warn('Empty feature collection');
+                    return;
+                }
+
+                if (firstFeature.geometry.type === 'LineString' && firstFeature.properties.segment_index !== undefined) {
+                    displaySegments(geojson, group);
+                } else if (firstFeature.geometry.type === 'LineString') {
+                    displayLineString(firstFeature, label, group);
+                } else if (firstFeature.geometry.type === 'Point') {
+                    displayPoints(geojson, group);
+                }
+            } else if (geojson.type === 'Feature' && geojson.geometry.type === 'LineString') {
+                displayLineString(geojson, label, group);
+            }
+
+            addLayerEntry(label, group);
+
+            fitMapToBounds();
+        }
+
+        function displayLineString(feature, label, group) {
+            const coords = feature.geometry.coordinates.map(c => [c[1], c[0]]);
+
+            const layer = L.polyline(coords, {
+                color: '#00ff88',
+                weight: 3,
+                opacity: 0.8
+            }).bindPopup(`
+                <strong>${label}</strong><br>
+                Scenario: ${feature.properties.scenario_id || 'N/A'}<br>
+                Target Category: ${feature.properties.target_category || 'N/A'}
+            `);
+            layer.addTo(group);
+        }
+
+        function displaySegments(geojson, group) {
+            geojson.features.forEach(feature => {
+                const coords = feature.geometry.coordinates.map(c => [c[1], c[0]]);
+                const props = feature.properties || {};
+                const color = getCategoryColor(props.hur_cat);
+
+                const layer = L.polyline(coords, {
+                    color: color,
+                    weight: 4,
+                    opacity: 0.9
+                }).bindPopup(`
+                    <strong>Segment ${props.segment_index ?? 'N/A'}</strong><br>
+                    Category: ${props.hur_label || 'Unknown'}<br>
+                    Time: ${props.time_start || 'N/A'} -> ${props.time_end || 'N/A'}<br>
+                    Wind: ${formatNumber(props.vmax_kt)} kt<br>
+                    Pressure: ${formatNumber(props.pmin_mb)} mb<br>
+                    Heading: ${formatNumber(props.heading_deg)} deg<br>
+                    Speed: ${formatNumber(props.forward_speed_kt)} kt
+                `);
+                layer.addTo(group);
+            });
+        }
+
+        function displayPoints(geojson, group) {
+            geojson.features.forEach(feature => {
+                const coords = feature.geometry.coordinates;
+                const props = feature.properties || {};
+                const color = getCategoryColor(props.hur_cat);
+
+                const layer = L.circleMarker([coords[1], coords[0]], {
+                    radius: 5,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 1,
+                    opacity: 1,
+                    fillOpacity: 0.8
+                }).bindPopup(`
+                    <strong>${props.hur_label || 'Unknown'}</strong><br>
+                    Time: ${props.time_utc || 'N/A'}<br>
+                    Wind: ${formatNumber(props.vmax_kt)} kt<br>
+                    Pressure: ${formatNumber(props.pmin_mb)} mb<br>
+                    Heading: ${formatNumber(props.heading_deg)} deg<br>
+                    Speed: ${formatNumber(props.forward_speed_kt)} kt<br>
+                    Landfall: ${props.landfall_flag ? 'Yes' : 'No'}
+                `);
+                layer.addTo(group);
+            });
+        }
+
+        function addLayerEntry(name, layer) {
+            activeLayers.push({ name, layer });
+            layer.addTo(map);
+            renderLayerList();
+        }
+
+        function renderLayerList() {
+            layerList.innerHTML = '';
+            if (activeLayers.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'layer-empty';
+                empty.textContent = 'No layers loaded';
+                layerList.appendChild(empty);
+                return;
+            }
+
+            activeLayers.forEach((entry, index) => {
+                const item = document.createElement('label');
+                item.className = 'layer-item';
+
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.checked = map.hasLayer(entry.layer);
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) {
+                        entry.layer.addTo(map);
+                    } else {
+                        map.removeLayer(entry.layer);
+                    }
+                    fitMapToBounds();
+                });
+
+                const text = document.createElement('span');
+                text.textContent = entry.name || `Layer ${index + 1}`;
+
+                item.appendChild(checkbox);
+                item.appendChild(text);
+                layerList.appendChild(item);
+            });
+        }
+
+        function clearMapLayers() {
+            activeLayers.forEach(entry => map.removeLayer(entry.layer));
+            activeLayers.length = 0;
+            renderLayerList();
+        }
+
+        function collectVisibleLayers() {
+            const layers = [];
+            activeLayers.forEach(entry => {
+                if (!map.hasLayer(entry.layer)) {
+                    return;
+                }
+                if (entry.layer && typeof entry.layer.getLayers === 'function') {
+                    entry.layer.getLayers().forEach(layer => layers.push(layer));
+                } else if (entry.layer) {
+                    layers.push(entry.layer);
+                }
+            });
+            return layers;
+        }
+
+        function fitMapToBounds() {
+            const layers = collectVisibleLayers();
+            if (layers.length === 0) {
+                return;
+            }
+            const group = L.featureGroup(layers);
+            map.fitBounds(group.getBounds().pad(0.1));
+        }
+
+        async function loadScenario(scenarioId, { clear = true, runId = null } = {}) {
+            fileStatus.textContent = `Loading ${scenarioId}...`;
+            if (clear) {
+                clearMapLayers();
+            }
+            const filesUrl = runId
+                ? `/api/runs/${runId}/scenarios/${scenarioId}/files`
+                : `/api/scenarios/${scenarioId}/files`;
+            const filesResponse = await fetch(filesUrl);
+            if (!filesResponse.ok) {
+                fileStatus.textContent = `Scenario ${scenarioId} not found`;
+                return;
+            }
+            const filesData = await filesResponse.json();
+            const files = filesData.files || [];
+            const preferred = ['track_segments.geojson', 'track_points.geojson', 'track.geojson'];
+            const selected = preferred.find(name => files.includes(name));
+            if (!selected) {
+                fileStatus.textContent = 'No GeoJSON files found for scenario';
+                return;
+            }
+            const geoUrl = runId
+                ? `/api/runs/${runId}/scenarios/${scenarioId}/file/${selected}`
+                : `/api/scenarios/${scenarioId}/file/${selected}`;
+            const geoResponse = await fetch(geoUrl);
+            if (!geoResponse.ok) {
+                fileStatus.textContent = `Failed to load ${selected}`;
+                return;
+            }
+            const geojson = await geoResponse.json();
+            const label = `${scenarioId} / ${selected}`;
+            displayTrack(geojson, label);
+            fileStatus.textContent = `Loaded ${scenarioId}`;
+        }
+
+        async function loadScenarios(scenarioIds, runId = null) {
+            const ids = scenarioIds.filter(Boolean);
+            if (ids.length === 0) {
+                return;
+            }
+            clearMapLayers();
+            for (let i = 0; i < ids.length; i += 1) {
+                await loadScenario(ids[i], { clear: false, runId });
+            }
+            fileStatus.textContent = `Loaded ${ids.length} scenario(s)`;
+        }
+
+        async function loadRun(runId) {
+            fileStatus.textContent = `Loading ${runId}...`;
+            clearMapLayers();
+            const response = await fetch(`/api/runs/${runId}/manifest`);
+            if (!response.ok) {
+                fileStatus.textContent = `Run ${runId} not found`;
+                return;
+            }
+            const manifest = await response.json();
+            const ids = Array.isArray(manifest.scenario_ids) ? manifest.scenario_ids : [];
+            if (ids.length === 0) {
+                fileStatus.textContent = `Run ${runId} has no scenarios`;
+                return;
+            }
+            scenarioInput.value = ids.join(', ');
+            await loadScenarios(ids, runId);
+        }
+
+        loadScenarioBtn.addEventListener('click', () => {
+            const raw = scenarioInput.value.trim();
+            if (raw) {
+                if (/^run_/i.test(raw)) {
+                    loadRun(raw);
+                    return;
+                }
+                const ids = raw.split(',').map(id => id.trim()).filter(Boolean);
+                if (ids.length > 1) {
+                    loadScenarios(ids);
+                } else {
+                    loadScenario(ids[0]);
+                }
+            }
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const scenarioIdFromUrl = params.get('scenario_id');
+        const scenarioIdsFromUrl = params.get('scenario_ids');
+        const runIdFromUrl = params.get('run_id');
+        if (scenarioIdFromUrl) {
+            scenarioInput.value = scenarioIdFromUrl;
+            loadScenario(scenarioIdFromUrl);
+        } else if (scenarioIdsFromUrl) {
+            const ids = scenarioIdsFromUrl.split(',').map(id => id.trim()).filter(Boolean);
+            scenarioInput.value = ids.join(', ');
+            loadScenarios(ids);
+        } else if (runIdFromUrl) {
+            loadRun(runIdFromUrl);
+        }
+    </script>
+</body>
+</html>

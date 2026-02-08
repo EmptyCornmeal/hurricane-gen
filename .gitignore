@@ -1,0 +1,15 @@
+# Large data and generated outputs
+/data/
+/outputs/
+/notebooks/
+
+# Python build artifacts
+/hurricane_model.egg-info/
+__pycache__/
+*.pyc
+
+# Notebook artifacts
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
